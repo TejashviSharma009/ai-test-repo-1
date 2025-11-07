@@ -1,6 +1,13 @@
 import React, { useContext, useState, useEffect } from "react"
 import { auth } from "../firebase"
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth"
+import {
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    updateEmail as firebaseUpdateEmail,
+    updatePassword as firebaseUpdatePassword,
+    onAuthStateChanged
+} from "firebase/auth"
 
 const AuthContext = React.createContext()
 
@@ -25,7 +32,7 @@ export function AuthProvider({ children }) {
 
     async function login (email, password) {
         try {
-            const res = await signInWithEmailAndPassword(auth, email, password)
+            await signInWithEmailAndPassword(auth, email, password)
         } catch (err) {
             alert(err.message)
         }
@@ -35,8 +42,22 @@ export function AuthProvider({ children }) {
         return signOut(auth)
     }
 
+    function updateEmail(email) {
+        if (!auth.currentUser) {
+            return Promise.reject(new Error("No authenticated user"))
+        }
+        return firebaseUpdateEmail(auth.currentUser, email)
+    }
+
+    function updatePassword(password) {
+        if (!auth.currentUser) {
+            return Promise.reject(new Error("No authenticated user"))
+        }
+        return firebaseUpdatePassword(auth.currentUser, password)
+    }
+
     useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(user => {
+        const unsubscribe = onAuthStateChanged(auth, user => {
             setCurrentUser(user)
             setLoading(false)
         })
@@ -47,12 +68,14 @@ export function AuthProvider({ children }) {
         currentUser,
         signup,
         login,
-        logout
+        logout,
+        updateEmail,
+        updatePassword
     }
 
     return (
         <AuthContext.Provider value={value}>
-            { children }
+            { !loading && children }
         </AuthContext.Provider>
     )
 }
